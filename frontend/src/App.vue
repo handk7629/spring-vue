@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const hello = ref(null)
 const todos = ref([])
@@ -16,6 +16,74 @@ const progress = computed(() => {
   if (todos.value.length === 0) return 0
   return Math.round((completedCount.value / todos.value.length) * 100)
 })
+
+const timerPresets = [
+  { label: '집중 25분', seconds: 25 * 60 },
+  { label: '휴식 5분', seconds: 5 * 60 },
+]
+const timerTotal = ref(timerPresets[0].seconds)
+const timerRemaining = ref(timerPresets[0].seconds)
+const timerRunning = ref(false)
+let timerHandle = null
+let timerEndsAt = 0
+
+const timerProgress = computed(() => {
+  if (timerTotal.value === 0) return 0
+  return Math.round(((timerTotal.value - timerRemaining.value) / timerTotal.value) * 100)
+})
+const timerDisplay = computed(() => {
+  const minutes = String(Math.floor(timerRemaining.value / 60)).padStart(2, '0')
+  const seconds = String(timerRemaining.value % 60).padStart(2, '0')
+  return `${minutes}:${seconds}`
+})
+const timerDone = computed(() => timerRemaining.value === 0)
+
+function stopTicker() {
+  if (timerHandle) {
+    clearInterval(timerHandle)
+    timerHandle = null
+  }
+}
+
+function tickTimer() {
+  const remainingMs = timerEndsAt - Date.now()
+  if (remainingMs <= 0) {
+    timerRemaining.value = 0
+    timerRunning.value = false
+    stopTicker()
+    return
+  }
+  timerRemaining.value = Math.ceil(remainingMs / 1000)
+}
+
+function toggleTimer() {
+  if (timerRunning.value) {
+    timerRemaining.value = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000))
+    timerRunning.value = false
+    stopTicker()
+    return
+  }
+  if (timerRemaining.value === 0) {
+    timerRemaining.value = timerTotal.value
+  }
+  timerEndsAt = Date.now() + timerRemaining.value * 1000
+  timerRunning.value = true
+  stopTicker()
+  timerHandle = setInterval(tickTimer, 250)
+}
+
+function resetTimer() {
+  stopTicker()
+  timerRunning.value = false
+  timerRemaining.value = timerTotal.value
+}
+
+function selectPreset(seconds) {
+  stopTicker()
+  timerRunning.value = false
+  timerTotal.value = seconds
+  timerRemaining.value = seconds
+}
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -127,6 +195,7 @@ async function removeTodo(todo) {
 }
 
 onMounted(load)
+onUnmounted(stopTicker)
 </script>
 
 <template>
@@ -142,7 +211,7 @@ onMounted(load)
         </h1>
         <p class="subtitle">
           Spring Boot API와 Vue 3가 한 페이지에서 만났습니다.<br />
-          할 일을 추가하고, 완료하고, 지워 보세요.
+          할 일을 추가하고, 완료하고, 지워 보세요. 옆 타이머로 집중 시간도 재보세요.
         </p>
       </header>
 
@@ -154,6 +223,7 @@ onMounted(load)
         <span v-if="hello" class="server-time">SERVER TIME · {{ hello.serverTime }}</span>
       </section>
 
+      <div class="workspace">
       <section class="card">
         <div class="card-head">
           <h2>오늘의 할 일</h2>
@@ -239,6 +309,62 @@ onMounted(load)
           </button>
         </div>
       </section>
+
+      <aside class="card timer-card" aria-label="타이머">
+        <div class="timer-head">
+          <h2>타이머</h2>
+          <span class="timer-state" :class="{ running: timerRunning, done: timerDone }">
+            {{ timerDone ? '완료' : timerRunning ? '진행 중' : '대기' }}
+          </span>
+        </div>
+
+        <div class="timer-presets" role="group" aria-label="타이머 프리셋">
+          <button
+            v-for="preset in timerPresets"
+            :key="preset.seconds"
+            type="button"
+            class="preset-btn"
+            :class="{ active: timerTotal === preset.seconds }"
+            :aria-pressed="timerTotal === preset.seconds"
+            @click="selectPreset(preset.seconds)"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+
+        <div class="timer-face" :class="{ running: timerRunning, done: timerDone }">
+          <span class="timer-time" role="timer" :aria-label="`남은 시간 ${timerDisplay}`">{{ timerDisplay }}</span>
+          <span class="timer-caption">
+            {{ timerDone ? '시간이 다 됐어요!' : timerRunning ? '집중하는 중…' : '시작을 눌러 주세요' }}
+          </span>
+        </div>
+
+        <div
+          class="progress-track timer-track"
+          role="progressbar"
+          :aria-valuenow="timerProgress"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-label="타이머 진행률"
+        >
+          <div class="progress-fill timer-fill" :style="{ width: `${timerProgress}%` }"></div>
+        </div>
+
+        <div class="timer-actions">
+          <button class="add-btn timer-toggle" type="button" @click="toggleTimer">
+            {{ timerRunning ? '일시정지' : timerDone ? '다시 시작' : '시작' }}
+          </button>
+          <button
+            class="timer-reset"
+            type="button"
+            :disabled="!timerRunning && timerRemaining === timerTotal"
+            @click="resetTimer"
+          >
+            초기화
+          </button>
+        </div>
+      </aside>
+      </div>
 
       <footer class="stack" aria-label="기술 스택">
         <span class="chip">Spring Boot 3.5</span>

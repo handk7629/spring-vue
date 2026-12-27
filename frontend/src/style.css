@@ -60,7 +60,7 @@ button:disabled {
 .shell {
   position: relative;
   width: 100%;
-  max-width: 620px;
+  max-width: 960px;
   z-index: 1;
 }
 
@@ -166,6 +166,13 @@ button:disabled {
   font-size: 11.5px;
   color: #71807a;
   white-space: nowrap;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.85fr);
+  gap: 16px;
+  align-items: start;
 }
 
 .card {
@@ -406,6 +413,162 @@ button:disabled {
   animation: shimmer 1.4s infinite linear;
 }
 
+.timer-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.timer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.timer-head h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+.timer-state {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #f0f2ef;
+  color: #6b7a71;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.timer-state.running {
+  background: #edf6f0;
+  color: #1e7a4f;
+}
+
+.timer-state.done {
+  background: #fdf1ef;
+  color: #b0473c;
+}
+
+.timer-presets {
+  display: flex;
+  gap: 8px;
+}
+
+.preset-btn {
+  flex: 1;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 11px;
+  border: 1px solid #dfe6e0;
+  background: #fafbf9;
+  color: #607067;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.preset-btn:hover {
+  border-color: #b8d3c2;
+  color: #1f6f50;
+}
+
+.preset-btn.active {
+  border-color: #3aa06d;
+  background: #edf6f0;
+  color: #1e7a4f;
+}
+
+.timer-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 150px;
+  margin: 16px 0;
+  padding: 22px 12px;
+  border-radius: 20px;
+  border: 1px solid #e4ece6;
+  background: linear-gradient(160deg, #f3f9f5, #eef3ff);
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.timer-face.running {
+  border-color: #bfe0cc;
+}
+
+.timer-face.done {
+  border-color: #f1c6c2;
+  background: linear-gradient(160deg, #fdf4f2, #fbf1ee);
+}
+
+.timer-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(2.5rem, 6vw, 3.35rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: #1d3b2c;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-face.running .timer-time {
+  color: #1f6f50;
+}
+
+.timer-face.done .timer-time {
+  color: #b0473c;
+}
+
+.timer-caption {
+  font-size: 12.5px;
+  color: #7a8880;
+}
+
+.timer-track {
+  margin-bottom: 18px;
+}
+
+.timer-fill {
+  background: linear-gradient(90deg, #3e78c9, #7ba7ea);
+}
+
+.timer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.timer-toggle {
+  flex: 1;
+}
+
+.timer-reset {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 1px solid #dfe6e0;
+  background: #ffffff;
+  color: #486456;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.timer-reset:hover:not(:disabled) {
+  background: #f4f8f5;
+  border-color: #c7d8cc;
+  color: #1f6f50;
+}
+
+.timer-reset:disabled {
+  opacity: 0.5;
+}
+
 .card-foot {
   display: flex;
   align-items: center;
@@ -497,6 +660,12 @@ button:disabled {
   }
   to {
     background-position: -200% 0;
+  }
+}
+
+@media (max-width: 820px) {
+  .workspace {
+    grid-template-columns: 1fr;
   }
 }
 
