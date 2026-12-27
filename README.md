@@ -28,22 +28,35 @@ docker compose down -v     # 컨테이너 + DB 데이터(볼륨) 삭제
 - 스키마는 Hibernate `ddl-auto=update`로 생성됩니다.
 - 접속 정보는 `docker-compose.yml`의 환경 변수로 바꿀 수 있습니다.
 
-## 로컬에서 직접 실행
+## 로컬 빌드 (선택)
+
+Docker 없이 jar를 직접 빌드할 수 있습니다. PostgreSQL은 필요합니다.
 
 ```bash
 cd ~/git/spring-vue-demo
 
 docker compose up -d postgres   # 로컬 실행에도 PostgreSQL 필요 (localhost:5432)
 ./build.sh                      # Vue 빌드 + Spring Boot jar 재빌드
-./run.sh                        # 빌드된 jar 를 백그라운드로 실행 (http://localhost:8080)
-./stop.sh                       # 서버 중지
+java -jar backend/target/spring-vue-demo-1.0.0.jar
 ```
 
-- 실행 로그: `.run/app.log`
-- PID 파일: `.run/app.pid`
-- 이 환경에는 Java/Node/Maven이 없어서 `~/.local/opt` 아래에 로컬 도구를 설치해 두었습니다. 스크립트가 자동으로 해당 경로를 사용합니다.
-- `run.sh`/`build.sh`는 `JAVA_HOME`, `NODE_BIN`, `MAVEN_BIN` 환경 변수로 경로를 덮어쓸 수 있습니다.
+- `./build.sh`는 Vue 빌드 결과물을 `backend/src/main/resources/static`으로 복사한 뒤 Spring Boot jar를 만듭니다.
+- `build.sh`는 `JAVA_HOME`, `NODE_BIN`, `MAVEN_BIN` 환경 변수로 도구 경로를 덮어쓸 수 있습니다.
 - DB 접속 정보는 `SPRING_DATASOURCE_URL` / `SPRING_DATASOURCE_USERNAME` / `SPRING_DATASOURCE_PASSWORD`로 바꿀 수 있습니다. 기본값은 `jdbc:postgresql://localhost:5432/springvue`, `springvue` / `springvue`입니다.
+
+## 개발 모드 (선택)
+
+```bash
+# 터미널 1: PostgreSQL + Spring Boot(8080)
+docker compose up -d db backend
+
+# 터미널 2: 프론트엔드 Vite 개발 서버(5173)
+cd ~/git/spring-vue-demo/frontend
+npm install
+npm run dev
+```
+
+Vite 5173에서 `/api` 요청은 8080 백엔드로 프록시됩니다.
 
 ## 주요 기능
 
@@ -60,6 +73,7 @@ docker compose up -d postgres   # 로컬 실행에도 PostgreSQL 필요 (localho
 ```text
 spring-vue-demo/
 ├── docker-compose.yml               PostgreSQL + Spring Boot + Vue(Vite)
+├── build.sh                         로컬 jar 빌드 (선택)
 ├── backend/                         Spring Boot (Java 21, Maven)
 │   ├── Dockerfile                   멀티스테이지 빌드 → JRE 실행
 │   ├── pom.xml
@@ -76,33 +90,12 @@ spring-vue-demo/
 │       └── resources/
 │           ├── application.properties
 │           └── static/              Vue 빌드 결과물 (build.sh가 복사)
-├── frontend/                        Vue 3 + Vite
-│   ├── Dockerfile                   node 이미지 + Vite 개발 서버
-│   ├── index.html
-│   ├── vite.config.js
-│   └── src/
-│       ├── main.js
-│       ├── App.vue
-│       └── style.css
-├── build.sh
-├── run.sh
-└── stop.sh
+└── frontend/                        Vue 3 + Vite
+    ├── Dockerfile                   node 이미지 + Vite 개발 서버
+    ├── index.html
+    ├── vite.config.js
+    └── src/
+        ├── main.js
+        ├── App.vue
+        └── style.css
 ```
-
-## 개발 모드 (선택)
-
-포트 8080에 백엔드만 띄우고, 5173에서 Vite 개발 서버를 실행하면 `/api` 요청이 8080으로 프록시됩니다.
-
-```bash
-# 터미널 1: PostgreSQL + 백엔드
-docker compose up -d postgres
-./build.sh
-./run.sh
-
-# 터미널 2: 프론트엔드
-export PATH="$HOME/.local/opt/node-v22.24.0-darwin-arm64/bin:$PATH"
-cd ~/git/spring-vue-demo/frontend
-npm run dev
-```
-
-운영(단일 포트) 실행에서는 `./build.sh`가 `frontend`를 빌드해 `backend/src/main/resources/static`으로 복사합니다.
