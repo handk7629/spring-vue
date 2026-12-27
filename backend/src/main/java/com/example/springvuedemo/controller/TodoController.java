@@ -1,9 +1,8 @@
 package com.example.springvuedemo.controller;
 
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,29 +15,31 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.example.springvuedemo.todo.TodoEntity;
+import com.example.springvuedemo.todo.TodoRepository;
+
 @RestController
 @RequestMapping("/api/todos")
 public class TodoController {
 
-    private final List<Todo> todos = new CopyOnWriteArrayList<>();
-    private final AtomicLong sequence = new AtomicLong(0);
+    private final TodoRepository repository;
 
-    public TodoController() {
-        addSeed("Spring Boot API 만들기", true);
-        addSeed("Vue 3 화면 붙이기", false);
-        addSeed("로컬 8080 포트에서 실행 확인하기", false);
+    public TodoController(TodoRepository repository) {
+        this.repository = repository;
     }
 
     @GetMapping
     public List<Todo> list() {
-        return List.copyOf(todos);
+        return repository.findAll(Sort.by("id")).stream()
+                .map(Todo::from)
+                .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Todo create(@RequestBody CreateTodoRequest request) {
         String title = normalizeTitle(request == null ? null : request.title());
-        return addSeed(title, false);
+        return Todo.from(repository.save(new TodoEntity(title, false)));
     }
 
     @PatchMapping("/{id}")
@@ -47,30 +48,20 @@ public class TodoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "completed 값이 필요합니다.");
         }
 
-        Todo current = find(id);
-        Todo updated = new Todo(current.id(), current.title(), request.completed());
-        int index = todos.indexOf(current);
-        todos.set(index, updated);
-        return updated;
+        TodoEntity todo = find(id);
+        todo.setCompleted(request.completed());
+        return Todo.from(repository.save(todo));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long id) {
-        Todo current = find(id);
-        todos.remove(current);
+        TodoEntity todo = find(id);
+        repository.delete(todo);
     }
 
-    private Todo addSeed(String title, boolean completed) {
-        Todo todo = new Todo(sequence.incrementAndGet(), title, completed);
-        todos.add(todo);
-        return todo;
-    }
-
-    private Todo find(long id) {
-        return todos.stream()
-                .filter(todo -> todo.id() == id)
-                .findFirst()
+    private TodoEntity find(long id) {
+        return repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "할 일을 찾을 수 없습니다. id=" + id));
     }
 
@@ -86,6 +77,9 @@ public class TodoController {
     }
 
     public record Todo(long id, String title, boolean completed) {
+        static Todo from(TodoEntity entity) {
+            return new Todo(entity.getId(), entity.getTitle(), entity.isCompleted());
+        }
     }
 
     public record CreateTodoRequest(String title) {

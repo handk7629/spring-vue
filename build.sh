@@ -16,6 +16,11 @@ if [ ! -d node_modules ]; then
 fi
 npm run build
 
+echo "▶ Vue 빌드 결과물을 Spring Boot 정적 리소스로 복사"
+rm -rf "$ROOT/backend/src/main/resources/static"
+mkdir -p "$ROOT/backend/src/main/resources/static"
+cp -R "$ROOT/frontend/dist/." "$ROOT/backend/src/main/resources/static/"
+
 echo "▶ Spring Boot 패키지 빌드"
 cd "$ROOT/backend"
 mvn -B -DskipTests package
